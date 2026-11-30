@@ -87,7 +87,7 @@ const refc=(new URLSearchParams(location.search).get('ref')||'').toUpperCase();l
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),Math.max(2600,t.length*90))}
 function ask(title,def,cb){const m=document.createElement('div');m.className='mod';m.innerHTML=`<div class="card"><b>${title}</b><input id="mi" value="${esc(def)}"><div class="rw"><button class="btn gh" id="mx">Ghairi</button><button class="btn" id="mo">Sawa</button></div></div>`;document.body.appendChild(m);$('#mi').focus();$('#mx').onclick=()=>m.remove();$('#mo').onclick=()=>{const v=$('#mi').value;m.remove();cb(v)}}
 async function rpc(fn,args,ok){const{error}=await sb.rpc(fn,args);if(error){toast(error.message);return false}if(ok)toast(ok);await load();return true}
-sb.auth.onAuthStateChange((e,s)=>{sess=s;setTimeout(load,0)});
+sb.auth.onAuthStateChange((e,s)=>{sess=s;setTimeout(load,0);setTimeout(()=>{try{pushInit()}catch(x){}},1500)});
 function sub(){if(ch)return;let t;ch=sb.channel('rt',{config:{presence:{key:sess.user.id}}})
 .on('postgres_changes',{event:'*',schema:'public'},e=>{if(e.table=='chat_messages')onChatEv(e);else{clearTimeout(t);t=setTimeout(load,400)}})
 .on('presence',{event:'sync'},()=>{onlineN=Object.keys(ch.presenceState()).length;const e=$('#onl');if(e)e.textContent=onlTxt()})
@@ -377,7 +377,7 @@ try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
 if(window.Notification&&Notification.permission=='granted'&&document.hidden){const o={body:txt,icon:'icon-192.png',tag:'earena-chat',renotify:true},f=()=>{try{new Notification(who,o)}catch(e){}};
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(who,o):f()).catch(f);else f()}}
 document.addEventListener('visibilitychange',()=>{if(sess&&D.me&&viewingGrp()){markSeen();upChip()}});
-async function askNotif(){if(!window.Notification)return toast('Kivinjari chako hakiungi mkono taarifa');const r=await Notification.requestPermission();toast(r=='granted'?'Taarifa zimewashwa':'Taarifa zimekataliwa');if(view=='chat')$('#app').innerHTML=chatv()}
+async function askNotif(){if(!window.Notification)return toast('Kivinjari chako hakiungi mkono taarifa');const r=await Notification.requestPermission();toast(r=='granted'?'Taarifa zimewashwa':'Taarifa zimekataliwa');if(r=='granted')pushSub();pushBanner(false);if(view=='chat')$('#app').innerHTML=chatv()}
 /* emoji na stickers */
 const EMO='😀 😁 😂 🤣 😊 😍 😘 😎 🤩 🥳 😅 😉 🤗 🤭 😬 😤 🥲 😢 😭 😡 🤯 😱 🤔 🙄 😴 🤝 👍 👎 👏 🙌 💪 🙏 🔥 ⚡ ⚽ 🏆 🥇 🥈 🥉 🎯 🎮 🎉 ❤️ 💯 ✨ 👑 🫡 😆 😋 🤤 🥶 😈 👀 🤞 ✌️ 👋 💔 💸 💰 🏅'.split(' ');
 const STK='⚽ 🏆 🔥 👏 😂 😎 🤝 💪 🎯 😭 🤯 🥳 👑 🫡 🎉 💯'.split(' ');
@@ -437,5 +437,20 @@ info(isIOS?'<b>iPhone / iPad:</b> fungua kwa <b>Safari</b>, bonyeza kitufe cha <
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;showInst()});
 addEventListener('appinstalled',()=>{dip=null;hideInst();toast('App imesakinishwa!')});
 if(isIOS&&!isStd())setTimeout(showInst,3000);
+
+/* ===== PUSH NOTIFICATIONS (zinafika hata app ikiwa imefungwa) ===== */
+const VAPID_PUBLIC='BIqLHDq9K5T7Tus9OnVt_DRHHmvFfjDSTjvUbmp8nrNuAMQh0lEF_y2H70LnyByaVehPceKgJqF9Js2ssMMSkik';
+const u8=b=>{const p='='.repeat((4-b.length%4)%4),s=(b+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(s);return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function pushSub(){try{if(!sess||!window.Notification||!('serviceWorker' in navigator)||!('PushManager' in window)||Notification.permission!='granted')return;
+const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUBLIC)});
+const j=s.toJSON();await sb.rpc('save_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth})}catch(e){}}
+function pushBanner(show){let b=document.getElementById('pbn');if(!show){b&&b.remove();return}if(b)return;
+b=document.createElement('div');b.id='pbn';b.style.cssText='position:fixed;left:10px;right:10px;bottom:78px;z-index:50;background:#1c1b3a;border:1px solid #3be38e;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;font-size:13px;color:#fff';
+b.innerHTML='<span style="flex:1">🔔 Washa taarifa upate kodi mpya na ujumbe hata app ikiwa imefungwa</span><button class="btn sm" onclick="askNotif()">Washa</button><button class="btn sm gh" onclick="pushDismiss()">✕</button>';document.body.appendChild(b)}
+function pushDismiss(){try{sessionStorage.setItem('pbn','1')}catch(e){}pushBanner(false)}
+function pushInit(){if(!sess||!window.Notification)return;
+if(Notification.permission=='granted'){pushSub();pushBanner(false)}
+else if(Notification.permission=='default'){let d=0;try{d=sessionStorage.getItem('pbn')}catch(e){}if(!d)pushBanner(true)}}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
