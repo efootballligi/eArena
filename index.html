@@ -207,13 +207,16 @@ async function delM(i){const{error}=await sb.from('chat_messages').delete().eq('
 
 /* ===== HUDUMA KWA WATEJA (Neema) ===== */
 let chatTab='grp',AI=[],aiBusy=0,aiQ=Promise.resolve();
-const AGENT_NAME='Neema';
+/* Wahudumu 10: mmoja huchaguliwa kila mtu anapofungua mazungumzo na hubaki yuleyule hadi apakie app upya */
+const AGENTS=[['Neema','#3be38e'],['Baraka','#8b5cf6'],['Amina','#ffc94a'],['Juma','#ff8a5c'],['Rehema','#4cc9f0'],['Hassan','#f472b6'],['Grace','#a3e635'],['Salma','#fb7185'],['Emmanuel','#38bdf8'],['Fatuma','#c084fc']];
+let AGI=Math.floor(Math.random()*AGENTS.length);
+const AGENT_NAME_F=()=>AGENTS[AGI][0],AGENT_COL=()=>AGENTS[AGI][1];
 const msgsH=()=>chatTab=='ai'?aiH():grpH();
-const aiH=()=>`<div class="card rw" style="padding:10px;margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center"><div class="av" style="background:var(--g);width:38px;height:38px;font-size:16px">${AGENT_NAME[0]}</div><div><b>${AGENT_NAME}</b><div class="mu" style="font-size:12px">Huduma kwa Wateja · eArena TZ</div></div></div><span class="g" style="font-size:12px">● Yupo mtandaoni</span></div>`
+const aiH=()=>`<div class="card rw" style="padding:10px;margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center"><div class="av" style="background:${AGENT_COL()};width:38px;height:38px;font-size:16px">${AGENT_NAME_F()[0]}</div><div><b>${AGENT_NAME_F()}</b><div class="mu" style="font-size:12px">Huduma kwa Wateja · eArena TZ</div></div></div><span class="g" style="font-size:12px">● Yupo mtandaoni</span></div>`
 +AI.map(m=>m.role=='assistant'
-?`<div class="cr"><div class="av" style="background:var(--g)">${AGENT_NAME[0]}</div><div class="cw"><div class="cn">${AGENT_NAME}</div><div class="bb">${esc(m.content)}</div></div></div>`
+?`<div class="cr"><div class="av" style="background:${AGENT_COL()}">${AGENT_NAME_F()[0]}</div><div class="cw"><div class="cn">${AGENT_NAME_F()}</div><div class="bb">${esc(m.content)}</div></div></div>`
 :`<div class="cr me"><div class="cw"><div class="bb">${esc(m.content)}</div></div></div>`).join('')
-+(aiBusy?`<div class="cr"><div class="av" style="background:var(--g)">${AGENT_NAME[0]}</div><div class="cw"><div class="cn">${AGENT_NAME}</div><div class="bb mu"><span class="tyd">●</span> <span class="tyd" style="animation-delay:.2s">●</span> <span class="tyd" style="animation-delay:.4s">●</span> anaandika...</div></div></div>`:'');
++(aiBusy?`<div class="cr"><div class="av" style="background:${AGENT_COL()}">${AGENT_NAME_F()[0]}</div><div class="cw"><div class="cn">${AGENT_NAME_F()}</div><div class="bb mu"><span class="tyd">●</span> <span class="tyd" style="animation-delay:.2s">●</span> <span class="tyd" style="animation-delay:.4s">●</span> anaandika...</div></div></div>`:'');
 function setTab(t){chatTab=t;if(t=='grp'){markSeen();$('#chip').innerHTML=chipH()}$('#app').innerHTML=chatv();const e=$('#msgs');if(e)e.scrollTop=e.scrollHeight;if(t=='ai'&&!AI.length&&!aiBusy)aiSay(KBG.hello(),1400)}
 const nz=t=>String(t).toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 const fill=t=>t.replace(/\{ref_pct\}/g,D.set.ref_pct??10).replace(/\{min_withdraw\}/g,tsh(D.set.min_withdraw??2000));
@@ -221,14 +224,14 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const hasW=(n,w)=>w.length<=3?(' '+n+' ').includes(' '+w+' '):n.includes(w);
 const planTxt=()=>{const P=(D.plans||[]).filter(p=>p.active);return P.length?P.map(p=>'• '+p.name+' (siku '+p.days+'): '+tsh(p.price)).join('\n'):'Vifurushi vinaonekana kwenye ukurasa wa 🎯 Kodi.'};
 const KBG={
-hello:()=>pick(['Karibu eArena TZ 😊 Naitwa '+AGENT_NAME+', nipo hapa kukusaidia. Una swali gani leo?','Habari na karibu eArena TZ 👋 Mimi ni '+AGENT_NAME+' wa huduma kwa wateja. Nikusaidie nini?']),
+hello:()=>pick(['Karibu eArena TZ 😊 Naitwa '+AGENT_NAME_F()+', nipo hapa kukusaidia. Una swali gani leo?','Habari na karibu eArena TZ 👋 Mimi ni '+AGENT_NAME_F()+' wa huduma kwa wateja. Nikusaidie nini?']),
 thanks:()=>pick(['Karibu sana 😊 Kama una swali lingine niambie.','Asante na wewe! Nipo hapa ukihitaji msaada wowote 🙏','Poa kabisa 😊 Karibu tena.']),
 fallback:()=>pick(['Samahani, sijaelewa vizuri swali lako 🙏 Unaweza kuliandika kwa maneno mengine? Mfano: "naweka pesa vipi", "nanunua kifurushi", "nasakinisha app".','Pole, sijapata jibu la hilo moja kwa moja. Jaribu kuuliza kuhusu: kuweka pesa, kutoa pesa, vifurushi vya kodi, kusakinisha app au kualika marafiki. Kwa tatizo la akaunti yako, andika kwenye 👥 Group na admin atakusaidia.'])};
 /* Kila kipengele: k = maneno ya kutambua, a = jibu (linaweza kuwa na {ref_pct}, {min_withdraw}) */
 const KB=[
 {k:['hujambo','habari','mambo','niaje','salaam','hello','hi','hey','za asubuhi','za mchana','za jioni','shikamoo','vipi'],g:1,a:()=>pick(['Poa sana, karibu 😊 Nikusaidie nini leo?','Nzuri, asante! Karibu eArena TZ. Una swali gani?'])},
 {k:['asante','shukrani','nashukuru','thanks','thank you','barikiwa'],a:()=>KBG.thanks()},
-{k:['wewe ni nani','unaitwa nani','jina lako','nani anajibu','ni binadamu','ni mtu','ni robot','ni bot','ni ai','ni boti','mtu au','unajibu mwenyewe','kompyuta','real person','human','roboti'],a:()=>'Naitwa '+AGENT_NAME+', mimi ni msaidizi wa kidijitali wa huduma kwa wateja wa eArena TZ 😊 Naweza kukusaidia kuhusu kuweka na kutoa pesa, vifurushi vya kodi, kusakinisha app na kualika marafiki. Kwa jambo linalohitaji mtu halisi, andika kwenye 👥 Group na admin atakujibu.'},
+{k:['wewe ni nani','unaitwa nani','jina lako','nani anajibu','ni binadamu','ni mtu','ni robot','ni bot','ni ai','ni boti','mtu au','unajibu mwenyewe','kompyuta','real person','human','roboti'],a:()=>'Naitwa '+AGENT_NAME_F()+', mimi ni msaidizi wa kidijitali wa huduma kwa wateja wa eArena TZ 😊 Naweza kukusaidia kuhusu kuweka na kutoa pesa, vifurushi vya kodi, kusakinisha app na kualika marafiki. Kwa jambo linalohitaji mtu halisi, andika kwenye 👥 Group na admin atakujibu.'},
 {k:['sakinisha','install','pakua','download','app ya simu','kuweka app','ongeza kwenye skrini','add to home','playstore','play store','appstore','app store','apk'],a:()=>'Kusakinisha app ya eArena:\n\n📱 Android (Chrome): bonyeza ⋮ (nukta tatu juu kulia), chagua "Install app" au "Add to Home screen", kisha thibitisha.\n\n🍎 iPhone (Safari): bonyeza kitufe cha Share (mshale wa kutoka kwenye kisanduku), chagua "Add to Home Screen", kisha "Add".\n\nUnaweza pia kwenda 👤 Wasifu na kubonyeza "📲 Sakinisha app kwenye simu". Ikishasakinishwa utaiona kwenye skrini ya simu kama app nyingine.'},
 {k:['jisajili','kujisajili','kusajili','fungua akaunti','akaunti mpya','register','sign up','signup','kujiunga','jiunge','nijiunge'],a:()=>'Kufungua akaunti ni rahisi:\n1. Fungua app, bonyeza "Fungua akaunti".\n2. Weka jina la mtumiaji, namba yako ya simu na nywila.\n3. (Si lazima) Weka referral code ya rafiki aliyekualika.\n4. Bonyeza kuendelea, umemaliza ✅\n\nKumbuka uwe na miaka 18 au zaidi.'},
 {k:['nimesahau nywila','sahau nywila','forgot password','reset password','badili nywila','nywila yangu','password','siwezi kuingia','sikumbuki nywila','kuingia kwenye akaunti','login'],a:()=>'Pole kwa usumbufu 🙏 Kama umesahau nywila au huwezi kuingia, andika kwenye 👥 Group ukieleza jina la mtumiaji na namba ya simu uliyosajili nayo, admin atakusaidia. Hakikisha pia unaandika namba ya simu sawasawa na ulivyojisajili.'},
