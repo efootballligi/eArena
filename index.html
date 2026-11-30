@@ -141,7 +141,10 @@ ${annH()}${adsH()}<div class="rw" style="margin:16px 0 10px"><h3>Kodi za hivi ka
 <button class="btn gh" style="width:100%" onclick="go('chat')">💬 Zungumza na jamii</button>`}
 /* TAARIFA YA MTANDAO: weka false kuzima ujumbe huu baada ya tatizo kuisha */
 const NET_WARN=true;
-function netModal(cb){const m=document.createElement('div');m.className='mod';m.innerHTML=`<div class="card"><b class="yl">⚠️ Tatizo la mtandao wa Vodacom</b><p style="margin:8px 0">Kwa sasa deposit kupitia <b>Vodacom (M-Pesa)</b> inasumbua. Tafadhali tumia mtandao mwingine (<b>Tigo, Airtel au HaloPesa</b>). Tunalifanyia kazi na tutawajulisha likishakuwa sawa. Samahani kwa usumbufu.</p><div class="rw"><button class="btn gh" id="nm_x">Rudi</button><button class="btn" id="nm_o">Endelea</button></div></div>`;document.body.appendChild(m);m.querySelector('#nm_x').onclick=()=>m.remove();m.querySelector('#nm_o').onclick=()=>{m.remove();cb()}}
+/* Onyo linaonekana kwa wenye namba za Vodacom (074, 075, 076) tu, na mara moja kwa kila kikao */
+let netOk=false;
+const isVoda=p=>/^0(74|75|76)/.test(String(p).replace(/[^0-9]/g,'').replace(/^255/,'0'));
+function netModal(cb){const m=document.createElement('div');m.className='mod';m.innerHTML=`<div class="card"><b class="yl">⚠️ Namba hii ni ya Vodacom</b><p style="margin:8px 0">Deposit kwa Vodacom inasumbua kwa sasa. Kwa matokeo mazuri, tumia namba ya <b>Tigo, Airtel au HaloPesa</b>. Tunalifanyia kazi na tutawajulisha likikaa sawa.</p><div class="rw"><button class="btn" id="nm_x">Badili namba</button><button class="btn gh" id="nm_o">Endelea hata hivyo</button></div></div>`;document.body.appendChild(m);m.querySelector('#nm_x').onclick=()=>{m.remove();const e=$('#dp');if(e)e.focus()};m.querySelector('#nm_o').onclick=()=>{m.remove();cb()}}
 /* WALLET */
 function wallet(){const u=D.me,L=D.tx.filter(x=>x.user_id==u.id);
 const ic={deposit:'⬇ Deposit',withdraw:'⬆ Withdraw',bonus:'🎁 Bonus',entry:'🎟 Ada',prize:'🏆 Zawadi',adjust:'⚙ Marekebisho'},cl={pending:'yl',approved:'g',rejected:'rd'},lb={pending:'Inasubiri',approved:'Imekubaliwa',rejected:'Imekataliwa'};
@@ -150,7 +153,7 @@ return `<div class="card hero"><div>Salio</div><div class="big">${tsh(u.balance)
 <div class="card"><b>Weka pesa</b><p class="mu">Weka kiasi (angalau TSh 500) na namba ya simu ya mobile money. Utapata ujumbe kwenye simu, thibitisha kwa PIN yako.</p><input id="da" type="number" min="500" placeholder="Kiasi (TSh)"><input id="dp" inputmode="tel" placeholder="Namba ya simu, mfano 0712345678"><button class="btn" id="db" style="width:100%" onclick="dep()">Weka pesa</button></div>
 <div class="card"><b>Toa pesa</b><p class="mu">Kiwango cha chini ${tsh(D.set.min_withdraw)}</p><select id="wm">${mt}</select><input id="wa" type="number" min="0" placeholder="Kiasi (TSh)"><input id="wr" placeholder="Namba ya simu ya kupokea"><button class="btn gh" style="width:100%" onclick="mk('withdraw')">Tuma ombi la withdraw</button></div>
 <h3 style="margin:14px 0 8px">Historia</h3>${L.map(x=>`<div class="card rw"><div><b>${ic[x.type]}</b><div class="mu">${esc(x.method)} · ${dt(x.created_at)}</div></div><div style="text-align:right"><b>${tsh(x.amount)}</b><div class="${cl[x.status]}" style="font-size:13px">${lb[x.status]}</div></div></div>`).join('')||'<p class="mu">Hakuna miamala bado.</p>'}`}
-function dep(){const a=+V('da'),p=V('dp').trim();if(!(a>=500)||!p)return toast('Weka kiasi (angalau 500) na namba ya simu');if(!NET_WARN)return depGo();netModal(depGo)}
+function dep(){const a=+V('da'),p=V('dp').trim();if(!(a>=500)||!p)return toast('Weka kiasi (angalau 500) na namba ya simu');if(!NET_WARN||netOk||!isVoda(p))return depGo();netModal(()=>{netOk=true;depGo()})}
 async function depGo(){const a=+V('da'),p=V('dp').trim();if(!(a>=500)||!p)return toast('Weka kiasi (angalau 500) na namba ya simu');
 const b=$('#db');b.disabled=true;toast('Inatuma ombi...');
 const{data,error}=await sb.functions.invoke('abliner-deposit-',{body:{amount:a,phone:p}});
