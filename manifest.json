@@ -1,7 +1,7 @@
 {
   "name": "eArena TZ",
   "short_name": "eArena",
-  "description": "Ligi na mashindano ya eFootball Tanzania",
+  "description": "Kodi za mechi, mazungumzo na msaada wa AI",
   "lang": "sw",
   "start_url": "./",
   "scope": "./",
